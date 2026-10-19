@@ -12,7 +12,7 @@ offer.json defines one absolute 10-hour campaign window shared by all visitors. 
 
 academy-page.js synchronizes the hero, signup card, mobile bar, booking dialog and prepared Messenger message. Expiry while the dialog is open invalidates an old prepared message and shows the new amount. A config-load failure keeps registration disabled and asks the visitor to refresh or contact the instructor.
 
-The original instructor-supplied PromptPay QR remains unchanged and is displayed during the 990-THB offer only. After expiry, regular-price registration directs the learner to the instructor for payment information for 1,990 THB. Slips paid before expiry are reviewed by the instructor using their actual payment time.
+The original instructor-supplied PromptPay QR remains unchanged and is displayed during the 990-THB offer only. For the regular price, the payment dialog displays the instructor-supplied assets/promptpay-1990.jpg with a download link. Both QR images retain their original bytes. Slips paid before expiry are reviewed by the instructor using their actual payment time.
 
 The original logo, portrait and payment QR are separate static assets so the browser can render page content before those images finish loading. Their bytes are unchanged.
 
