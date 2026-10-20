@@ -1,11 +1,13 @@
-export const OFFER_DURATION_MS=10*60*60*1000;
+export const OFFER_DURATION_MS=24*60*60*1000;
 export function validateOffer(value){
- const start=Date.parse(value?.startsAt),end=Date.parse(value?.endsAt);
- if(!Number.isFinite(start)||!Number.isFinite(end)||end-start!==OFFER_DURATION_MS||value.earlyPrice!==990||value.regularPrice!==1990)throw Error('Invalid Academy offer');
- return {...value,start,end};
+ const start=Date.parse(value?.startsAt);
+ if(!Number.isFinite(start)||value.cycleHours!==24||value.price!==990)throw Error('Invalid Academy offer');
+ return {...value,start};
 }
 export function offerAt(config,now=Date.now()){
- const offer=validateOffer(config),phase=now<offer.start?'upcoming':now<offer.end?'active':'expired';
- return {phase,active:phase==='active',price:phase==='active'?offer.earlyPrice:offer.regularPrice,remainingMs:phase==='active'?Math.max(0,offer.end-now):0,endsAt:offer.endsAt,startsAt:offer.startsAt};
+ const offer=validateOffer(config);
+ if(!Number.isFinite(now))throw Error('Invalid current time');
+ const cycle=Math.floor((now-offer.start)/OFFER_DURATION_MS),start=offer.start+cycle*OFFER_DURATION_MS,end=start+OFFER_DURATION_MS;
+ return {phase:'recurring',price:offer.price,cycle,remainingMs:end-now,startsAt:new Date(start).toISOString(),endsAt:new Date(end).toISOString()};
 }
 export function countdownParts(ms){const seconds=Math.max(0,Math.ceil(ms/1000));return {hours:String(Math.floor(seconds/3600)).padStart(2,'0'),minutes:String(Math.floor(seconds%3600/60)).padStart(2,'0'),seconds:String(seconds%60).padStart(2,'0')};}
