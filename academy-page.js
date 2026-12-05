@@ -1,27 +1,50 @@
-import {offerAt,countdownParts,validateOffer} from './offer.js?v=990-daily-20261020';
+import {offerAt,countdownParts,validateOffer} from './offer.js?v=academy-pass-20261205';
 
 const $=id=>document.getElementById(id),dialog=$('bookingDialog'),form=$('bookingForm');
 const money=amount=>amount.toLocaleString('en-US');
 const dateLabel=value=>new Intl.DateTimeFormat('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok',hour12:false}).format(new Date(value))+' น. กรุงเทพฯ';
 const limit=10*1024*1024,allowed=new Set(['image/jpeg','image/png','image/webp','application/pdf']);
-let config=null,lastCycle=null,slipUrl=null,opener=null;
+let config=null,lastPrice=null,slipUrl=null,opener=null;
 function error(message){$('formError').textContent=message;$('formError').hidden=!message;}
 function clearSlip(){if(slipUrl)URL.revokeObjectURL(slipUrl);slipUrl=null;$('slipPreview').hidden=true;$('slipPreview').removeAttribute('src');}
 function invalidate(){if(!$('messengerHandoff').hidden){$('messengerHandoff').hidden=true;$('bookingMessage').value='';$('copyStatus').textContent='';}}
 function syncOffer(){
  if(!config)return null;
  const current=offerAt(config),parts=countdownParts(current.remainingMs);
- if(lastCycle!==current.cycle){
+ if(lastPrice!==current.price){
+  const priceLabel=money(current.price)+' บาท';
+  const qrFile='promptpay-'+current.price+'.jpg';
+  const cutoff=dateLabel(current.endsAt);
   document.querySelectorAll('[data-offer-price]').forEach(el=>el.textContent=money(current.price)+(el.hasAttribute('data-currency')?' บาท':''));
   document.querySelectorAll('[data-payment-amount]').forEach(el=>el.textContent=money(current.price)+'.00 บาท');
-  document.querySelectorAll('[data-offer-tag]').forEach(el=>el.textContent='ACADEMY PASS · 990 บาท');
-  document.querySelectorAll('[data-book]').forEach(button=>{button.disabled=false;button.querySelector('[data-book-label]').textContent=button.hasAttribute('data-book-compact')?'สมัครเรียน':'สมัครเรียน '+money(current.price)+' บาท';});
-  $('bookingTitle').textContent='สมัครเรียน NPAi Academy · 990 บาท';
-  document.querySelectorAll('[data-countdown]').forEach(el=>{el.classList.remove('expired');el.querySelector('[data-countdown-title]').textContent='เริ่มรอบใหม่ใน';el.querySelector('[data-offer-end]').textContent='วนรอบทุก 24 ชั่วโมง · ราคา 990 บาทคงเดิม · รอบถัดไป '+dateLabel(current.endsAt);});
-  lastCycle=current.cycle;
+  document.querySelectorAll('[data-offer-tag]').forEach(el=>el.textContent='ACADEMY PASS · '+(current.active?'ราคาโปร':'ราคาปกติ'));
+  document.querySelectorAll('[data-book]').forEach(button=>{button.disabled=false;button.querySelector('[data-book-label]').textContent=button.hasAttribute('data-book-compact')?'สมัครเรียน':'สมัครเรียน '+priceLabel;});
+  $('bookingTitle').textContent='สมัครเรียน NPAi Academy · '+priceLabel;
+  const qr=new Image();
+  qr.id='paymentQr';
+  qr.className='qr';
+  qr.alt='QR PromptPay สำหรับชำระ '+priceLabel;
+  qr.src='assets/'+qrFile;
+  $('paymentQr').replaceWith(qr);
+  $('downloadQr').href='assets/'+qrFile;
+  $('downloadQr').download='NPAi-Academy-PromptPay-'+current.price+'.jpg';
+  $('paymentBankNote').textContent='ตรวจชื่อผู้รับและยอด '+priceLabel+' ในแอปธนาคารก่อนยืนยัน แล้วเก็บสลิปไว้ส่งให้ผู้สอน';
+  $('bookingPriceChange').hidden=current.active;
+  document.querySelectorAll('[data-countdown]').forEach(el=>{
+   el.classList.toggle('expired',!current.active);
+   el.querySelector('[data-countdown-title]').textContent=current.active?'ราคาโปรสิ้นสุดใน':'สิ้นสุดราคาโปรแล้ว';
+   el.querySelector('[data-offer-end]').textContent=current.active?'ถึง '+cutoff+' · หลังจากนั้น '+money(config.regularPrice)+' บาท':'ราคาปกติ '+priceLabel;
+  });
+  if(lastPrice!==null&&dialog.open){
+   invalidate();
+   clearSlip();
+   $('paymentSlip').value='';
+   $('slipState').textContent='เลือกภาพหรือ PDF ไม่เกิน 10 MB';
+  }
+  lastPrice=current.price;
  }
- document.querySelectorAll('[data-countdown]').forEach(el=>{el.querySelector('[data-hours]').textContent=parts.hours;el.querySelector('[data-minutes]').textContent=parts.minutes;el.querySelector('[data-seconds]').textContent=parts.seconds;el.querySelector('[role=timer]').setAttribute('aria-label','เริ่มรอบใหม่ใน '+parts.hours+' ชั่วโมง '+parts.minutes+' นาที '+parts.seconds+' วินาที ราคา 990 บาทคงเดิม');});
- document.querySelectorAll('[data-mobile-offer]').forEach(el=>el.textContent='รอบ 24 ชม. · '+parts.hours+':'+parts.minutes+':'+parts.seconds+' · ราคาเดิม');
+ document.querySelectorAll('[data-countdown]').forEach(el=>{el.querySelector('[data-hours]').textContent=parts.hours;el.querySelector('[data-minutes]').textContent=parts.minutes;el.querySelector('[data-seconds]').textContent=parts.seconds;el.querySelector('[role=timer]').setAttribute('aria-label','ราคาโปรสิ้นสุดใน '+parts.hours+' ชั่วโมง '+parts.minutes+' นาที '+parts.seconds+' วินาที');});
+ document.querySelectorAll('[data-mobile-offer]').forEach(el=>el.textContent=current.active?'ราคาโปร · '+parts.hours+':'+parts.minutes+':'+parts.seconds:'ราคาปกติ · สมัครครั้งเดียว');
  return current;
 }
 
@@ -38,8 +61,8 @@ form.addEventListener('submit',async event=>{
  if(!name){error('กรุณากรอกชื่อ–นามสกุล');$('studentName').focus();return;}
  const digits=phone.replace(/[^0-9]/g,'');if(digits.length<9||digits.length>15||!/^[+0-9 ()-]+$/.test(phone)){error('กรุณาตรวจเบอร์โทรให้ถูกต้อง');$('studentPhone').focus();return;}
  if(!file||!allowed.has(file.type)||file.size>limit){error('กรุณาเลือกสลิป JPG, PNG, WebP หรือ PDF ไม่เกิน 10 MB');return;}
- $('bookingMessage').value=`สมัคร NPAi Academy — ${money(offer.price)} บาท\nสมัครครั้งเดียว เข้าถึงทุกคอร์สใน Academy เมื่อเปิดสอน\nเปิดเรียนแล้ว: 2D CAD และ BIM 4D / Web Viewer\n\nชื่อ–นามสกุล: ${name}\nอีเมล: ${email}\nเบอร์โทร: ${phone}\nยอดชำระที่แจ้ง: ${money(offer.price)} บาท ผ่าน PromptPay\nสลิป: ${file.name} (จะแนบในแชต)\n\nรบกวนตรวจยอดชำระ 990 บาทจากสลิป\nโบนัส: 200 เครดิต NPAiRENDER ตามการตรวจและเปิดสิทธิ์\nคอร์ส Coming Soon จะทยอยเปิดภายหลัง\nยินยอมใช้ข้อมูลเพื่อยืนยันการสมัครและจัดการบัญชี/สิทธิ์ NPAiRENDER\nรบกวนตรวจสลิปและเปิดสิทธิ์ Academy ให้ด้วยครับ/ค่ะ`;
+ $('bookingMessage').value=`สมัคร NPAi Academy — ${offer.active?'ราคาโปร':'ราคาปกติ'} ${money(offer.price)} บาท\nสมัครครั้งเดียว เข้าถึงทุกคอร์สใน Academy เมื่อเปิดสอน\n\nชื่อ–นามสกุล: ${name}\nอีเมล: ${email}\nเบอร์โทร: ${phone}\nยอดชำระที่แจ้ง: ${money(offer.price)} บาท ผ่าน PromptPay\nสลิป: ${file.name} (จะแนบในแชต)\n\n${offer.active?'ราคาโปรถึง '+dateLabel(offer.endsAt)+'\n':''}โบนัส: 200 เครดิต NPAiRENDER ตามการตรวจและเปิดสิทธิ์\nยินยอมใช้ข้อมูลเพื่อยืนยันการสมัครและจัดการบัญชี/สิทธิ์ NPAiRENDER\nรบกวนตรวจยอดและเวลาชำระจากสลิป แล้วเปิดสิทธิ์ Academy ให้ด้วยครับ/ค่ะ`;
  $('messengerHandoff').hidden=false;await copy();$('messengerHandoff').scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
 });
 $('copyBooking').addEventListener('click',copy);
-try{const response=await fetch(new URL('./offer.json?v=990-daily-20261020',import.meta.url),{cache:'no-store'});if(!response.ok)throw Error('Offer unavailable');config=await response.json();validateOffer(config);syncOffer();setInterval(syncOffer,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncOffer();});}catch{config=null;document.querySelectorAll('[data-countdown]').forEach(el=>{el.classList.add('expired');el.querySelector('[data-countdown-title]').textContent='ยังตรวจข้อมูลราคาไม่ได้';el.querySelector('[data-offer-end]').textContent='กรุณารีเฟรชหน้าเว็บ หรือติดต่อผู้สอนเพื่อตรวจราคา';});}
+try{const response=await fetch(new URL('./offer.json?v=academy-pass-20261205',import.meta.url),{cache:'no-store'});if(!response.ok)throw Error('Offer unavailable');config=await response.json();validateOffer(config);syncOffer();setInterval(syncOffer,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncOffer();});}catch{config=null;document.querySelectorAll('[data-countdown]').forEach(el=>{el.classList.add('expired');el.querySelector('[data-countdown-title]').textContent='ยังตรวจข้อมูลราคาไม่ได้';el.querySelector('[data-offer-end]').textContent='กรุณารีเฟรชหน้าเว็บ หรือติดต่อผู้สอนเพื่อตรวจราคา';});}

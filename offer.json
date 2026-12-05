@@ -1,6 +1,5 @@
 {
-  "startsAt": "2026-10-20T00:00:00+07:00",
-  "cycleHours": 24,
-  "price": 990,
-  "timeZone": "Asia/Bangkok"
+  "endsAt": "2026-12-06T00:00:00+07:00",
+  "earlyPrice": 1490,
+  "regularPrice": 1990
 }
