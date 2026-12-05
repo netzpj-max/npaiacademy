@@ -12,7 +12,7 @@ offer.json defines the price of 1,490 THB until December 6, 2026, at 00:00 Asia/
 
 academy-page.js updates the price labels, payment QR and Messenger draft. At the deadline, an open checkout retains contact details and clears the selected slip and prepared message. The regular-price checkout includes a Messenger link for slips paid during the promotion.
 
-Checkout loads assets/promptpay-1490.jpg during the promotion and the instructor-supplied assets/promptpay-1990.jpg at the regular price. The 1,490-THB QR encodes the same recipient as the original QR.
+Checkout loads the instructor-supplied SCB image assets/promptpay-1490.jpg during the promotion and assets/promptpay-1990.jpg at the regular price. Both QR codes use the same PromptPay recipient.
 
 ## Registration and privacy
 

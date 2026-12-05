@@ -13,7 +13,7 @@ function syncOffer(){
  const current=offerAt(config),parts=countdownParts(current.remainingMs);
  if(lastPrice!==current.price){
   const priceLabel=money(current.price)+' บาท';
-  const qrFile='promptpay-'+current.price+'.jpg';
+  const qrUrl='assets/promptpay-'+current.price+'.jpg?v=scb-20261205';
   const cutoff=dateLabel(current.endsAt);
   document.querySelectorAll('[data-offer-price]').forEach(el=>el.textContent=money(current.price)+(el.hasAttribute('data-currency')?' บาท':''));
   document.querySelectorAll('[data-payment-amount]').forEach(el=>el.textContent=money(current.price)+'.00 บาท');
@@ -24,9 +24,9 @@ function syncOffer(){
   qr.id='paymentQr';
   qr.className='qr';
   qr.alt='QR PromptPay สำหรับชำระ '+priceLabel;
-  qr.src='assets/'+qrFile;
+  qr.src=qrUrl;
   $('paymentQr').replaceWith(qr);
-  $('downloadQr').href='assets/'+qrFile;
+  $('downloadQr').href=qrUrl;
   $('downloadQr').download='NPAi-Academy-PromptPay-'+current.price+'.jpg';
   $('paymentBankNote').textContent='ตรวจชื่อผู้รับและยอด '+priceLabel+' ในแอปธนาคารก่อนยืนยัน แล้วเก็บสลิปไว้ส่งให้ผู้สอน';
   $('bookingPriceChange').hidden=current.active;
